@@ -97,3 +97,73 @@ cd .\publish
 ```
 
 アプリケーションが起動し、コンソールに待ち受けURL（例: `http://localhost:5000`）が表示されます。ブラウザなどでアクセスして動作を確認してください。
+
+---
+
+## 5. Windowsサービスとしての実行 (永続化)
+
+アプリケーションをバックグラウンドで永続的に稼働（サービス化）させることで、サーバーの再起動時にも自動的にアプリケーションを起動させることができ、長期的に安定した運用・管理が可能になります。
+
+### 5.1. 事前準備 (プロジェクトの構成)
+
+ASP.NET Core アプリケーションをWindowsサービスとして動作させるには、プロジェクト側での設定が必要です。（※本ドキュメントにおける追記内容であり、実際の運用に合わせてコードを調整してください）
+
+1. 対象プロジェクトに `Microsoft.Extensions.Hosting.WindowsServices` NuGetパッケージを追加します。
+   ```powershell
+   dotnet add package Microsoft.Extensions.Hosting.WindowsServices
+   ```
+2. `Program.cs` などのホスト構成部分で `UseWindowsService()` を呼び出すように変更します。
+   ```csharp
+   var builder = WebApplication.CreateBuilder(args);
+
+   // Windows サービスとして実行するための設定を追加
+   builder.Host.UseWindowsService();
+
+   var app = builder.Build();
+   // ...
+   app.Run();
+   ```
+3. 上記の変更後、再度 **「3. プロジェクトのデプロイ (発行)」** の手順を実行してデプロイファイルを作成してください。
+
+### 5.2. サービスの登録と管理
+
+管理者権限でPowerShellを開き、以下のコマンドを使用してサービスの登録および管理を行います。
+
+#### サービスの登録
+発行先の実行ファイルのフルパスを指定して、Windowsサービスとして登録します。OS起動時に自動的に実行されるように設定します。
+
+```powershell
+# 実行ファイルのフルパスを指定 (環境に合わせて変更してください 例: C:\deploy\publish\Minimal9.exe)
+$exePath = "C:\deploy\publish\Minimal9.exe"
+
+# サービスの作成 (スタートアップの種類を自動に設定)
+New-Service -Name "Minimal9Service" -DisplayName "Minimal9 Web API Service" -BinaryPathName $exePath -StartupType Automatic
+```
+
+#### サービスの開始
+```powershell
+Start-Service -Name "Minimal9Service"
+```
+
+#### 状態の確認
+```powershell
+Get-Service -Name "Minimal9Service"
+```
+
+#### サービスの停止
+```powershell
+Stop-Service -Name "Minimal9Service"
+```
+
+#### サービスの削除 (アンインストール時)
+不要になった場合は以下のコマンドでサービスを削除します。
+```powershell
+# サービスを停止
+Stop-Service -Name "Minimal9Service" -ErrorAction SilentlyContinue
+
+# サービスの削除 (PowerShell 6.0 以降の場合)
+Remove-Service -Name "Minimal9Service"
+
+# ※ Windows PowerShell 5.1 など、Remove-Service コマンドが存在しない場合は以下を使用します
+# sc.exe delete "Minimal9Service"
+```
