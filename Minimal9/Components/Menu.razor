@@ -1,0 +1,21 @@
+@page "/menu"
+@attribute [Authorize]
+
+<PageTitle>メニュー</PageTitle>
+
+<div style="padding: 20px;">
+    <h2>メインメニュー</h2>
+    <p>ようこそ！これはログイン後のみ表示される空のメニュー画面です。</p>
+
+    <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
+        <p>将来的にここにさまざまな機能へのリンクが追加されます。</p>
+    </div>
+
+    <!-- ログアウト用のフォーム -->
+    <form method="post" action="/logout" style="margin-top: 50px;">
+        <AntiforgeryToken />
+        <button type="submit" style="padding: 10px 20px; background-color: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer;">
+            ログアウト
+        </button>
+    </form>
+</div>

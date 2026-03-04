@@ -1,36 +1,50 @@
+using System;
+using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Minimal9.Models;
 using Xunit;
 
 namespace Minimal9.Tests;
 
-/// <summary>
-/// Minimal APIエンドポイントの結合テストを定義するクラス
-/// アーキテクチャ: xUnit と WebApplicationFactory を使用した結合テスト
-/// </summary>
 public class MinimalApiTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory;
 
     public MinimalApiTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory;
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                // テスト用にインメモリのSQLiteデータベースを使用するようにDbContextを置き換える
+                var descriptor = services.SingleOrDefault(
+                    d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
+
+                if (descriptor != null)
+                {
+                    services.Remove(descriptor);
+                }
+
+                services.AddDbContext<AppDbContext>(options =>
+                {
+                    // インメモリDBを使用
+                    options.UseSqlite($"Data Source=InMemoryDb_{Guid.NewGuid()};Mode=Memory;Cache=Shared");
+                });
+            });
+        });
     }
 
-    /// <summary>
-    /// /hello エンドポイントが「Hello World」文字列とステータスコード 200 OK を返すことを検証するテスト
-    /// </summary>
     [Fact]
     public async Task GetHello_ReturnsHelloWorldString()
     {
-        // Arrange
         var client = _factory.CreateClient();
-
-        // Act
         var response = await client.GetAsync("/hello");
 
-        // Assert
-        response.EnsureSuccessStatusCode(); // Status Code 200-299
+        response.EnsureSuccessStatusCode();
         var responseString = await response.Content.ReadAsStringAsync();
 
         Assert.Equal("Hello World", responseString);
