@@ -1,0 +1,12 @@
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(Layout)" />
+        </Found>
+        <NotFound>
+            <LayoutView DefaultLayout="@typeof(Layout)">
+                <p>ページが見つかりません。</p>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
